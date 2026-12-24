@@ -3,11 +3,15 @@ package main
 import (
 	"fmt"
 	"os"
+	_ "github.com/lib/pq"
+	"database/sql"
 	"github.com/jhopkins2/gator/internal/config"
+	"github.com/jhopkins2/gator/internal/database"
 )
 
 type state struct{
 	cfg *config.Config
+	db *database.Queries
 }
 
 func main() {
@@ -17,8 +21,16 @@ func main() {
 		fmt.Printf("%v\n", readErr)
 	}
 
+	dbURL := configuration.DatabaseURL
+	db, dbErr := sql.Open("postgres", dbURL)
+	if dbErr != nil {
+		fmt.Printf("%v\n", dbErr)
+		os.Exit(1)
+	}
+
 	s := state{
 		cfg: &configuration,
+		db: database.New(db),
 	}
 
 
@@ -27,6 +39,7 @@ func main() {
 	}
 
 	coms.register("login", handlerLogin)
+	coms.register("register", handlerRegister)
 
 	if len(os.Args) < 2 {
 		fmt.Println("Argument Error: Too few arguments were provided.")

@@ -1,9 +1,42 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"fmt"
+	"time"
+	"github.com/google/uuid"
+	"github.com/jhopkins2/gator/internal/database"
 )
+
+func handlerRegister(s *state, cmd command) error {
+	if len(cmd.args) != 1 {
+		return errors.New("Args Error: Only one argument is required")
+	}
+
+	username := cmd.args[0]
+
+	userParams := database.CreateUserParams{
+		ID: uuid.New(),
+		CreatedAt: time.Now(),
+		UpdatedAt: time.Now(),
+		Name: username,
+	}
+
+	newUser, dbErr := s.db.CreateUser(context.Background(), userParams)
+	if dbErr != nil {
+		return fmt.Errorf("User Creation Error: %v", dbErr)
+	}
+
+	setErr := s.cfg.SetUser(username)
+	if setErr != nil {
+		return setErr
+	}
+
+	fmt.Printf("UUID: %v\tUsername: %s\tCreated: %v\tUpdated: %v\n", newUser.ID, newUser.Name, newUser.CreatedAt, newUser.UpdatedAt)
+
+	return nil
+}
 
 func handlerLogin(s *state, cmd command) error {
 	
@@ -11,7 +44,12 @@ func handlerLogin(s *state, cmd command) error {
 		return errors.New("Empty Args Error: No username provided")
 	}
 
-	setError := s.cfg.SetUser(cmd.args[0])
+	user, userErr := s.db.GetUser(context.Background(), cmd.args[0])
+	if userErr != nil {
+		return fmt.Errorf("User Not Found Error: %v", userErr)
+	}
+
+	setError := s.cfg.SetUser(user.Name)
 	if setError != nil{
 		return setError
 	}
