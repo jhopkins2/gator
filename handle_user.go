@@ -73,3 +73,26 @@ func handlerReset(s *state, cmd command) error {
 
 	return nil
 }
+
+func handlerGetUsers(s *state, cmd command) error {
+	if len(cmd.args) > 0 {
+		return errors.New("Args Error: Too many arguments provided")
+	}
+
+	users, userErr := s.db.GetUsers(context.Background())
+	if userErr != nil {
+		return fmt.Errorf("User List Error: %v", userErr)
+	}
+
+	currentUser := s.cfg.CurrentUserName
+
+	for _, user := range users {
+		if user.Name == currentUser{
+			fmt.Printf("%s (current)\n", user.Name)
+		}else {
+			fmt.Println(user.Name)
+		}
+	}
+
+	return nil
+}

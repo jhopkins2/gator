@@ -43,6 +43,7 @@ func main() {
 	coms.register("login", handlerLogin)
 	coms.register("register", handlerRegister)
 	coms.register("reset", handlerReset)
+	coms.register("users", handlerGetUsers)
 
 	if len(os.Args) < 2 {
 		fmt.Println("Argument Error: Too few arguments were provided.")
