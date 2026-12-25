@@ -28,6 +28,8 @@ func main() {
 		os.Exit(1)
 	}
 
+	defer db.Close()
+
 	s := state{
 		cfg: &configuration,
 		db: database.New(db),
@@ -40,6 +42,7 @@ func main() {
 
 	coms.register("login", handlerLogin)
 	coms.register("register", handlerRegister)
+	coms.register("reset", handlerReset)
 
 	if len(os.Args) < 2 {
 		fmt.Println("Argument Error: Too few arguments were provided.")

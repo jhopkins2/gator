@@ -58,3 +58,18 @@ func handlerLogin(s *state, cmd command) error {
 
 	return nil
 }
+
+func handlerReset(s *state, cmd command) error {
+	if len(cmd.args) > 0 {
+		return errors.New("Args Error: Too many arguments provided")
+	}
+
+	resetErr := s.db.ResetUsers(context.Background())
+	if resetErr != nil {
+		return fmt.Errorf("Reset Error: %v", resetErr)
+	}
+
+	fmt.Println("Users has been reset")
+
+	return nil
+}
