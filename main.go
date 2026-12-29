@@ -1,8 +1,9 @@
 package main
 
 import (
-	"fmt"
+	"errors"
 	"os"
+	"log"
 	_ "github.com/lib/pq"
 	"database/sql"
 	"github.com/jhopkins2/gator/internal/config"
@@ -15,17 +16,16 @@ type state struct{
 }
 
 func main() {
-	
+
 	configuration, readErr := config.Read()
 	if readErr != nil{
-		fmt.Printf("%v\n", readErr)
+		log.Fatal(readErr)
 	}
 
 	dbURL := configuration.DatabaseURL
 	db, dbErr := sql.Open("postgres", dbURL)
 	if dbErr != nil {
-		fmt.Printf("%v\n", dbErr)
-		os.Exit(1)
+		log.Fatal(dbErr)
 	}
 
 	defer db.Close()
@@ -44,10 +44,13 @@ func main() {
 	coms.register("register", handlerRegister)
 	coms.register("reset", handlerReset)
 	coms.register("users", handlerGetUsers)
+	coms.register("agg", handlerFetchRSSFeeds)
+	coms.register("addfeed", handlerAddFeed)
+	coms.register("feeds", handlerListFeeds)
 
 	if len(os.Args) < 2 {
-		fmt.Println("Argument Error: Too few arguments were provided.")
-		os.Exit(1)
+		err := errors.New("Argument Error: Too few arguments were provided.")
+		log.Fatal(err)
 	}
 
 	comName := os.Args[1]
@@ -60,9 +63,6 @@ func main() {
 
 	comsErr := coms.run(&s, com)
 	if comsErr != nil {
-		fmt.Printf("%v\n", comsErr)
-		os.Exit(1)
+		log.Fatal(comsErr)
 	}
-
-	return
 }
