@@ -11,7 +11,7 @@ import (
 
 func handlerFollow(s *state, cmd command, user database.User) error {
 	if len(cmd.args) != 1 {
-		return errors.New("Args Error: URL is only required.")
+		return errors.New("args error: feed url required")
 	}
 
 	feed, feedErr := s.db.FindFeedByURL(context.Background(), cmd.args[0])
@@ -39,7 +39,7 @@ func handlerFollow(s *state, cmd command, user database.User) error {
 
 func handlerFollowing(s *state, cmd command, user database.User) error {
 	if len(cmd.args) != 0 {
-		return errors.New("Args Error: No arguments required")
+		return errors.New("args rror: no arguments required")
 	}
 
 	followingFeeds, followingFeedErr := s.db.GetFeedFollowsForUser(context.Background(), user.ID)
@@ -58,5 +58,30 @@ func handlerFollowing(s *state, cmd command, user database.User) error {
 		fmt.Printf("%s\n", following.FeedName)
 	}
 	
+	return nil
+}
+
+func handlerUnfollow(s *state, cmd command, user database.User) error {
+	if len(cmd.args) != 1 {
+		return errors.New("args error: requires feed url")
+	}
+
+	feed, feedErr := s.db.FindFeedByURL(context.Background(), cmd.args[0])
+	if feedErr != nil {
+		return fmt.Errorf("feed err: no feed by that url -> %w", feedErr) 
+	}
+
+	deleteParams := database.DeleteFollowParams {
+		UserID: user.ID,
+		FeedID: feed.ID,
+	}
+
+	deleteErr := s.db.DeleteFollow(context.Background(), deleteParams)
+	if deleteErr != nil {
+		return fmt.Errorf("feed follow deletion err -> %w", deleteErr)
+	}
+
+	fmt.Printf("%s has unfollowed %s\n", user.Name, feed.Name)
+
 	return nil
 }
