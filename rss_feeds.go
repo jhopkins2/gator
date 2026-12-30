@@ -78,6 +78,19 @@ func handlerAddFeed(s *state, cmd command) error {
 		return feedErr
 	}
 
+	feedFollowingParams := database.CreateFeedFollowParams {
+		ID: uuid.New(),
+		CreatedAt: time.Now(),
+		UpdatedAt: time.Now(),
+		UserID: user.ID,
+		FeedID: feed.ID,
+	}
+
+	_, followingErr := s.db.CreateFeedFollow(context.Background(), feedFollowingParams)
+	if followingErr != nil {
+		return followingErr 
+	}
+
 	fmt.Printf("User ID: %v,\t Feed Name: %s,\t URL: %s\n", feed.UserID, feed.Name, feed.Url)
 	return nil
 	
@@ -93,12 +106,17 @@ func handlerListFeeds(s *state, cmd command) error {
 		return feedErr
 	}
 
+	if len(feeds) == 0 {
+		fmt.Println("No feeds found")
+		return nil
+	}
+
 	fmt.Println("List of Subscribed Feeds")
 	fmt.Println("------------------------\n")
 	for _, feed := range feeds {
-		fmt.Printf("Feed Name: %s\n", feed.Name)
-		fmt.Printf("Feed URL:  %s\n", feed.Url)
-		fmt.Printf("User Name: %s\n", feed.Name_2)
+		fmt.Printf("Feed Name: %s\n", feed.FeedName)
+		fmt.Printf("Feed URL:  %s\n", feed.FeedUrl)
+		fmt.Printf("User Name: %s\n", feed.UserName)
 		fmt.Println("----------------------------")
 	}
 

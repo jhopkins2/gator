@@ -47,6 +47,8 @@ func main() {
 	coms.register("agg", handlerFetchRSSFeeds)
 	coms.register("addfeed", handlerAddFeed)
 	coms.register("feeds", handlerListFeeds)
+	coms.register("follow", handlerFollow)
+	coms.register("following", handlerFollowing)
 
 	if len(os.Args) < 2 {
 		err := errors.New("Argument Error: Too few arguments were provided.")

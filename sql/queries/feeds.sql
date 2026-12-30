@@ -4,4 +4,12 @@ VALUES($1, $2, $3, $4, $5, $6)
 RETURNING *;
 
 -- name: ListFeeds :many
-SELECT feeds.name, feeds.url, users.name FROM feeds JOIN users on feeds.user_id = users.id;
+SELECT 
+	feeds.name AS feed_name, 
+	feeds.url AS feed_url, 
+	users.name as user_name 
+FROM feeds 
+JOIN users on feeds.user_id = users.id;
+
+-- name: FindFeedByURL :one
+SELECT * FROM feeds WHERE feeds.url = $1;
