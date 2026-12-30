@@ -45,10 +45,10 @@ func main() {
 	coms.register("reset", handlerReset)
 	coms.register("users", handlerGetUsers)
 	coms.register("agg", handlerFetchRSSFeeds)
-	coms.register("addfeed", handlerAddFeed)
+	coms.register("addfeed", middlewareLoggedIn(handlerAddFeed))
 	coms.register("feeds", handlerListFeeds)
-	coms.register("follow", handlerFollow)
-	coms.register("following", handlerFollowing)
+	coms.register("follow", middlewareLoggedIn(handlerFollow))
+	coms.register("following", middlewareLoggedIn(handlerFollowing))
 
 	if len(os.Args) < 2 {
 		err := errors.New("Argument Error: Too few arguments were provided.")

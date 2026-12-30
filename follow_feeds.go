@@ -9,14 +9,9 @@ import (
 	"github.com/jhopkins2/gator/internal/database"
 )
 
-func handlerFollow(s *state, cmd command) error {
+func handlerFollow(s *state, cmd command, user database.User) error {
 	if len(cmd.args) != 1 {
 		return errors.New("Args Error: URL is only required.")
-	}
-
-	user, userErr := s.db.GetUser(context.Background(), s.cfg.CurrentUserName)
-	if userErr != nil {
-		return nil
 	}
 
 	feed, feedErr := s.db.FindFeedByURL(context.Background(), cmd.args[0])
@@ -42,14 +37,9 @@ func handlerFollow(s *state, cmd command) error {
 	return nil
 }
 
-func handlerFollowing(s *state, cmd command) error {
+func handlerFollowing(s *state, cmd command, user database.User) error {
 	if len(cmd.args) != 0 {
 		return errors.New("Args Error: No arguments required")
-	}
-
-	user, userErr := s.db.GetUser(context.Background(), s.cfg.CurrentUserName)
-	if userErr != nil {
-		return userErr
 	}
 
 	followingFeeds, followingFeedErr := s.db.GetFeedFollowsForUser(context.Background(), user.ID)

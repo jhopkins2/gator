@@ -54,14 +54,9 @@ func handlerFetchRSSFeeds(s *state, cmd command) error {
 	return nil
 }
 
-func handlerAddFeed(s *state, cmd command) error {
+func handlerAddFeed(s *state, cmd command, user database.User) error {
 	if len(cmd.args) != 2 {
 		return errors.New("Arg Error: Name and URL of RSS Feed required")
-	}
-
-	user, userErr := s.db.GetUser(context.Background(), s.cfg.CurrentUserName)
-	if userErr != nil {
-		return userErr
 	}
 
 	feedParams := database.CreateFeedParams{
