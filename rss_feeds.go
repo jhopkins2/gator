@@ -7,8 +7,10 @@ import (
 	"net/http"
 	"time"
 	"io"
+	"log"
 	"encoding/xml"
 	"html"
+	"database/sql"
 	"github.com/google/uuid"
 	"github.com/jhopkins2/gator/internal/database"
 )
@@ -30,25 +32,24 @@ type RSSFeed struct{
 }
 
 func handlerFetchRSSFeeds(s *state, cmd command) error {
-	//if len(cmd.args) == 0 {
-	//	return errors.New("Arg Error: RSS feed URL not provided")
-	//}
-
-	url := "https://www.wagslane.dev/index.xml"
-
-	rssFeed, rssErr := fetchFeed(context.Background(), url)
-	if rssErr != nil {
-		return rssErr
+	if len(cmd.args) != 1 {
+		return errors.New("arg err: time_betweem_reqs not provided")
 	}
 
-	fmt.Printf("Title: %s\n", rssFeed.Channel.Title)
-	fmt.Printf("Link: %s\n", rssFeed.Channel.Link)
-	fmt.Printf("Description: %s\n", rssFeed.Channel.Description)
-	fmt.Println("-------------RSS Items--------------")
-	for _, item := range rssFeed.Channel.Item {
-		fmt.Printf("Title: %s\tPub. Date: %s\n", item.Title, item.PubDate)
-		fmt.Printf("Description: %s\n", item.Description)
-		fmt.Printf("Link: %s\n", item.Link)
+	timeBetweenRequests, timeParseErr := time.ParseDuration(cmd.args[0])
+	if timeParseErr != nil {
+		return fmt.Errorf("parsing err: unable to parse arg into a time.Duration value -> %w", timeParseErr)
+	}
+
+	fmt.Printf("Collecting feeds every %s\n", cmd.args[0])
+
+	ticker := time.NewTicker(timeBetweenRequests) 
+	for ; ; <-ticker.C {
+		fmt.Println("scraping....")
+		rssErr := scrapeFeeds(context.Background(), s)
+		if rssErr != nil {
+			log.Printf("%w\n", rssErr)
+		}
 	}
 
 	return nil
@@ -113,6 +114,40 @@ func handlerListFeeds(s *state, cmd command) error {
 		fmt.Printf("Feed URL:  %s\n", feed.FeedUrl)
 		fmt.Printf("User Name: %s\n", feed.UserName)
 		fmt.Println("----------------------------")
+	}
+
+	return nil
+}
+
+func scrapeFeeds(ctx context.Context, s *state) error {
+	nextFeed, nextFeedErr := s.db.GetNextFeedToFetch(ctx)
+	if nextFeedErr != nil {
+		return fmt.Errorf("next feed err: unable to fetch next feed -> %w", nextFeedErr)
+	}
+
+	// will be refactoring related query and generated code
+	markFeedParams := database.MarkFeedFetchedParams {
+		UpdatedAt: time.Now(),
+		LastFetchedAt: sql.NullTime{
+			Time: time.Now(),
+			Valid: true,
+		},
+		ID: nextFeed.ID,
+	}
+
+	markFetchedErr := s.db.MarkFeedFetched(ctx, markFeedParams)
+	if markFetchedErr != nil {
+		return fmt.Errorf("mark feed err: not ablt to mark the feed, %s, as being fetched -> %w", nextFeed.Url, markFetchedErr)
+	}
+
+	rssFeed, rssFeedErr := fetchFeed(ctx, nextFeed.Url)
+	if rssFeedErr != nil {
+		return fmt.Errorf("http error: unable to fetch the rss feed from url, %s -> %w", nextFeed.Url, rssFeedErr)
+	}
+
+	fmt.Printf("--------- %s ----------\n", rssFeed.Channel.Title)
+	for _, item := range rssFeed.Channel.Item {
+		fmt.Printf("%s\t-\t%s\n", item.Title, item.PubDate)
 	}
 
 	return nil
