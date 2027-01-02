@@ -107,14 +107,14 @@ Up migration command
 You may have to run this command multiple times to get it to version 5
 
 The database should look like this at version 5
-`              List of relations
- Schema |       Name       | Type  |  Owner
---------+------------------+-------+----------
- public | feed_follows     | table | postgres
- public | feeds            | table | postgres
- public | goose_db_version | table | postgres
- public | posts            | table | postgres
- public | users            | table | postgres`
+          
+| Schema |       Name       | Type  |  Owner  |
+|---------------------------------------------|
+| public | feed_follows     | table | postgres |
+| public | feeds            | table | postgres |
+| public | goose_db_version | table | postgres |
+| public | posts            | table | postgres |
+| public | users            | table | postgres |
 
 ### 5. gator installation
 
