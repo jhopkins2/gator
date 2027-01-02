@@ -144,7 +144,7 @@ Once you've installed gator, you'll want to register a user
 | unfollow | feed-url | unsuscribes the user to that registered feed |
 | browse | post-limit | lists a number of posts from suscribed feeds up to the post-limit |
 
-### gator usage
+### 7. gator usage
 1. Register a user
 `gator register <user_name>`
 
@@ -156,3 +156,11 @@ Once you've installed gator, you'll want to register a user
 
 4. Browse posts
 `gator browse <post_limit>`
+
+## Planned Extensions
+
+1. Add concurrency and a service manager to the agg command.
+2. Add sorting and filtering options to the browse command.
+3. Add pagination to the browse command.
+4. Bookmarking posts.
+5. Add a TUI to allow user to read posts in the terminal.
