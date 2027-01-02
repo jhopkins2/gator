@@ -5,12 +5,13 @@ import (
 	"errors"
 	"context"
 	"net/http"
+	"database/sql"
 	"time"
 	"io"
 	"log"
 	"encoding/xml"
 	"html"
-	"database/sql"
+	"strings"
 	"github.com/google/uuid"
 	"github.com/jhopkins2/gator/internal/database"
 )
@@ -48,7 +49,7 @@ func handlerFetchRSSFeeds(s *state, cmd command) error {
 		fmt.Println("scraping....")
 		rssErr := scrapeFeeds(context.Background(), s)
 		if rssErr != nil {
-			log.Printf("%w\n", rssErr)
+			log.Printf("%s\n", rssErr)
 		}
 	}
 
@@ -87,7 +88,7 @@ func handlerAddFeed(s *state, cmd command, user database.User) error {
 		return followingErr 
 	}
 
-	fmt.Printf("User ID: %v,\t Feed Name: %s,\t URL: %s\n", feed.UserID, feed.Name, feed.Url)
+	fmt.Printf("ID: %v, Feed: %s, URL: %s\n", feed.UserID, feed.Name, feed.Url)
 	return nil
 	
 }
@@ -125,17 +126,7 @@ func scrapeFeeds(ctx context.Context, s *state) error {
 		return fmt.Errorf("next feed err: unable to fetch next feed -> %w", nextFeedErr)
 	}
 
-	// will be refactoring related query and generated code
-	markFeedParams := database.MarkFeedFetchedParams {
-		UpdatedAt: time.Now(),
-		LastFetchedAt: sql.NullTime{
-			Time: time.Now(),
-			Valid: true,
-		},
-		ID: nextFeed.ID,
-	}
-
-	markFetchedErr := s.db.MarkFeedFetched(ctx, markFeedParams)
+	markFetchedErr := s.db.MarkFeedFetched(ctx, nextFeed.ID)
 	if markFetchedErr != nil {
 		return fmt.Errorf("mark feed err: not ablt to mark the feed, %s, as being fetched -> %w", nextFeed.Url, markFetchedErr)
 	}
@@ -145,9 +136,28 @@ func scrapeFeeds(ctx context.Context, s *state) error {
 		return fmt.Errorf("http error: unable to fetch the rss feed from url, %s -> %w", nextFeed.Url, rssFeedErr)
 	}
 
-	fmt.Printf("--------- %s ----------\n", rssFeed.Channel.Title)
 	for _, item := range rssFeed.Channel.Item {
-		fmt.Printf("%s\t-\t%s\n", item.Title, item.PubDate)
+		nullTitle := nullStringTest(item.Title)
+		nullDescription := nullStringTest(item.Description)
+		nullTime := parseNullTime(item.PubDate)
+		postParam := database.CreatePostParams {
+			ID: uuid.New(),
+			CreatedAt: time.Now(),
+			UpdatedAt: time.Now(),
+			Title: nullTitle,
+			Url: item.Link,
+			Description: nullDescription,
+			PublishedAt: nullTime,
+			FeedID: nextFeed.ID,
+		}
+		createPostErr := s.db.CreatePost(ctx, postParam)
+		if createPostErr != nil {
+			if strings.Contains(createPostErr.Error(), "duplicate key value violates unique constraint") {
+				continue
+			}
+			log.Printf("post create error: %v\n", createPostErr)
+			continue
+		}
 	}
 
 	return nil
@@ -199,4 +209,35 @@ func fetchFeed(ctx context.Context, feedURL string) (*RSSFeed, error) {
 
 	// 8. Return the feed	
 	return &feed, nil
+}
+
+func nullStringTest(val string) sql.NullString {
+	i := sql.NullString {
+		String: "",
+		Valid: false,
+	}
+
+	if val != "" {
+		i.String = val
+		i.Valid = true
+	}
+
+	return i
+}
+
+func parseNullTime(val string) sql.NullTime {
+	timeConstants := []string{time.RFC1123Z, time.RFC1123, time.RFC822Z, time.RFC822, time.RFC3339}
+
+	for _, tc := range timeConstants {
+		if timeVal, err := time.Parse(tc, val); err == nil {
+			return sql.NullTime {
+				Time: timeVal,
+				Valid: true,
+			}
+		}
+	}
+
+	return sql.NullTime {
+		Valid: false,
+	}
 }

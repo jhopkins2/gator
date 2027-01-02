@@ -1,10 +1,9 @@
--- refactor this query to use Now()
 -- name: MarkFeedFetched :exec
 UPDATE feeds SET 
-	updated_at = $1,
-	last_fetched_at = $2
+	updated_at = NOW(),
+	last_fetched_at = NOW()
 WHERE
-	id = $3;
+	id = $1;
 
 
 -- name: GetNextFeedToFetch :one
